@@ -1,20 +1,22 @@
 import User from "../model/userModel.js";
-import cryptoHash from 'crypto'
-import { signUpValidator, signInValidator } from "../validator/authValidator.js";
-//import { formatZodError } from "../utils/errorMessage.js";
-// import { generateRandomNumber } from "../utils/randomNumber.js";
+import cryptoHash from "crypto";
+import {
+  signUpValidator,
+  signInValidator,
+} from "../validator/authValidator.js";
+import { formatZodError } from "../utils/errorMessage.js";
+import { generateRandomNumber } from "../utils/randomNumber.js";
 import generateTokenAndSetCookie from "../utils/generateTokenAndSetCookie.js";
 
-
 function hashValue(value) {
-    const hash = cryptoHash.createHash('sha256')
-    hash.update(value)
-    return hash.digest('hex')
+  const hash = cryptoHash.createHash("sha256");
+  hash.update(value);
+  return hash.digest("hex");
 }
 
 function comparePasswords(inputPassword, hashedPassword) {
-    const inputHashed = hashValue(inputPassword);
-    return inputHashed === hashedPassword;
+  const inputHashed = hashValue(inputPassword);
+  return inputHashed === hashedPassword;
 }
 export const signUp = async (req, res) => {
   const registerResults = signUpValidator.safeParse(req.body);
@@ -22,7 +24,7 @@ export const signUp = async (req, res) => {
     return res.status(400).json(formatZodError(registerResults.error.issues));
   }
   try {
-    const { email } = req.body;
+    const { email, phoneNumber} = req.body;
     const user = await User.findOne({ email });
     if (user) {
       res.status(409).json({ message: "user already exist`s" });
@@ -39,6 +41,7 @@ export const signUp = async (req, res) => {
         name,
         password: encryption,
         email,
+        phoneNumber,
       });
 
       await newUser.save();
@@ -74,7 +77,7 @@ export const signIn = async (req, res) => {
     const accessToken = generateTokenAndSetCookie(user._id, res);
 
     res.status(200).json({ message: "Login Successful", accessToken });
-    console.log(`User with email ${email} signed in successfully`);
+    console.log(`User with email ${email} signed in successfully`, accessToken);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
